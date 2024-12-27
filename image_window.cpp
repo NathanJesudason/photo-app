@@ -18,6 +18,10 @@ class imageWindow : public baseWindow {
                 IM_ASSERT(ret);
         }
 
+        ~imageWindow(){
+            glDeleteTextures(1, &my_image_texture);
+        }
+
         const char * getFilePath(){
             return filepath.c_str();
         }

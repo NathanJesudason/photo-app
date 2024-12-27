@@ -22,6 +22,7 @@
 
 #include "slideshow_window.cpp"
 #include "image_window.cpp"
+#include "gif_window.cpp"
 #include "common_window.cpp"
 
 // This example can also compile and run with Emscripten! See 'Makefile.emscripten' for details.
@@ -122,6 +123,7 @@ int main(int, char**)
     // create a file browser instance
     ImGui::FileBrowser fileDialog(ImGuiFileBrowserFlags_MultipleSelection);
     ImGui::FileBrowser fileDialogSlideShow(ImGuiFileBrowserFlags_MultipleSelection);
+    ImGui::FileBrowser fileDialogGIF;
 
     // (optional) set browser properties
     fileDialog.SetTitle("title");
@@ -129,6 +131,9 @@ int main(int, char**)
 
     fileDialogSlideShow.SetTitle("slideshow");
     fileDialogSlideShow.SetTypeFilters({ ".png", ".jpg" });
+
+    fileDialogGIF.SetTitle("GIF");
+    fileDialogGIF.SetTypeFilters({ ".gif" });
 
     // Setup information for img windows
     std::vector<baseWindow*> imgs;
@@ -218,6 +223,11 @@ int main(int, char**)
             ImGui::SameLine();
             ImGui::Text("Slideshow");
 
+            if (ImGui::Button("GIF"))                            // Buttons return true when clicked (most widgets return true when edited/activated)
+                fileDialogGIF.Open();
+            ImGui::SameLine();
+            ImGui::Text("GIF");
+
             ImGui::Text("Application average %.3f ms/frame (%.1f FPS)", 1000.0f / io.Framerate, io.Framerate);
             ImGui::End();
         }
@@ -247,6 +257,12 @@ int main(int, char**)
             }
             imgs.push_back(new slideshowWindow(s));
             fileDialogSlideShow.ClearSelected();
+        }
+
+        fileDialogGIF.Display();
+        if(fileDialogGIF.HasSelected()){
+            imgs.push_back(new gifWindow(fileDialogGIF.GetSelected().c_str()));
+            fileDialogGIF.ClearSelected();
         }
 
         {

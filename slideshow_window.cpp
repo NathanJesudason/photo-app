@@ -14,6 +14,10 @@ class slideshowWindow : public baseWindow {
             t = std::time(nullptr);
         };
 
+        ~slideshowWindow(){
+            glDeleteTextures(1, &my_image_texture);
+        }
+
         bool isTerminated() override {
             return !open;
         }

@@ -2,9 +2,62 @@
 #ifndef STB_IMAGE_IMPLEMENTATION
 #define STB_IMAGE_IMPLEMENTATION
 #include "stb_image.h"
+#include <iostream>
 #include <SDL.h>
 #include <SDL_opengl.h>
 #include "imgui.h"
+
+
+class GIFData {
+    public:
+        GIFData(const char* file_name = nullptr){
+            //Load data from file
+            if(file_name == nullptr)
+                return;
+            FILE* f = fopen(file_name, "rb");
+            if (f == NULL)
+                return;
+            fseek(f, 0, SEEK_END);
+            auto file_size = ftell(f);
+            if (file_size == -1)
+                return;
+            fseek(f, 0, SEEK_SET);
+            void* file_data = IM_ALLOC(file_size);
+            fread(file_data, 1, file_size, f);
+
+            //get image data from file data
+            image_data = stbi_load_gif_from_memory((const unsigned char*)file_data, (int)file_size, &delays, &image_width, &image_height, &image_layers, NULL, 4);
+            std::cout << "loaded gif!" << std::endl;
+            std::cout << image_layers << std::endl;
+            IM_FREE(file_data);
+        }
+
+        ~GIFData(){
+            if(image_data != nullptr)
+                stbi_image_free(image_data);
+        }
+
+        int get_frame_delay(int frame) {
+            if(frame > image_layers)
+                return -1;
+            return delays[frame]; // don't remember what the /10 was all about, probably just time unit conversion
+        }
+
+        unsigned char *get_frame_image(int frame) {
+            if(frame > image_layers)
+                return nullptr;
+            return image_data + (image_width * image_height * 4 * frame);
+        }
+
+
+        int image_width = 0;
+        int image_height = 0;
+        int image_layers = 0;
+        int *delays;
+        unsigned char* image_data = nullptr;
+
+};
+
 
 // Simple helper function to load an image into a OpenGL texture with common settings
 bool LoadTextureFromMemory(const void* data, size_t data_size, GLuint* out_texture, int* out_width, int* out_height)
