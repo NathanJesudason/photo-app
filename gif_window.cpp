@@ -12,9 +12,11 @@ class gifWindow : public baseWindow {
 
     public:
         bool open;
+        //TODO convert all GIF related things to a class, which the slideshow or image windows can open.
+            // Potentially make common class for image, then derived class for GIF vs image or something?
         gifWindow(const char * fp) {
             //using filepath, load.
-
+            filepath = std::string(fp);
             GIF_Data = new GIFData(fp);
             my_image_height = GIF_Data->image_height;
             my_image_width = GIF_Data->image_width;
@@ -34,7 +36,6 @@ class gifWindow : public baseWindow {
                 glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
                 glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, my_image_width, my_image_height, 0, GL_RGBA, GL_UNSIGNED_BYTE, GIF_Data->get_frame_image(i));
             }
-            std::cout << "GIF Creation Complete!" << std::endl;
 
             frame_start = std::chrono::steady_clock::now();
             open = true;
@@ -60,16 +61,14 @@ class gifWindow : public baseWindow {
             if(open){
                 std::string displayString = "img: ";
                 displayString += filepath;
+                ImGui::SetNextWindowSize(ImVec2(my_image_width + 30, my_image_height + 35));
                 ImGui::Begin(displayString.c_str(), &this->open);
-                ImGui::Text("pointer = %x", my_image_texture[current_frame]);
-                ImGui::Text("size = %d x %d", my_image_width, my_image_height);
                 ImGui::Image((ImTextureID)(intptr_t)my_image_texture[current_frame], ImVec2(my_image_width, my_image_height));
                 ImGui::End();
 
                 //check for frame update
                 const auto diff = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - frame_start).count();
                 if( diff >= GIF_Data->get_frame_delay(current_frame)){
-                    std::cout << "switch frames!" << std::endl;
                     //update
                     frame_start = std::chrono::steady_clock::now();
                     current_frame = (current_frame + 1) % num_layers;

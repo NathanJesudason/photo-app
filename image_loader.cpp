@@ -6,11 +6,43 @@
 #include <SDL.h>
 #include <SDL_opengl.h>
 #include "imgui.h"
+#include <chrono>
 
 
-class GIFData {
+class CommonImage {
     public:
-        GIFData(const char* file_name = nullptr){
+        CommonImage(const char* fn) : file_name(fn), image_width(0), image_height(0){};
+        virtual int getDelayMillis(){return 5000;};
+        virtual GLuint getFrameData(){};
+        virtual ~CommonImage(){};
+        const char* file_name;
+        int image_width;
+        int image_height;
+        
+    
+};
+
+class ImageData: public CommonImage {
+    public:
+        ImageData(const char* file_name = nullptr) : CommonImage(file_name){
+            bool ret = LoadTextureFromFile(file_name, &my_image_texture, &image_width, &image_height);
+            IM_ASSERT(ret);
+        }
+
+        GLuint getFrameData(){
+            return my_image_texture;
+        }
+
+        ~ImageData(){
+            glDeleteTextures(1, &my_image_texture);
+        }
+
+        GLuint my_image_texture = 0;
+};
+
+class GIFData : public CommonImage {
+    public:
+        GIFData(const char* file_name = nullptr) : CommonImage(file_name){
             //Load data from file
             if(file_name == nullptr)
                 return;
@@ -27,20 +59,49 @@ class GIFData {
 
             //get image data from file data
             image_data = stbi_load_gif_from_memory((const unsigned char*)file_data, (int)file_size, &delays, &image_width, &image_height, &image_layers, NULL, 4);
-            std::cout << "loaded gif!" << std::endl;
-            std::cout << image_layers << std::endl;
             IM_FREE(file_data);
+
+            my_image_texture = (GLuint *) malloc(sizeof(GLuint) * image_layers);
+            glGenTextures(image_layers, my_image_texture);
+            for(int i = 0; i < image_layers; i++){
+                glBindTexture(GL_TEXTURE_2D, my_image_texture[i]);
+
+                // Setup filtering parameters for display
+                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+
+                // Upload pixels into texture
+                glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
+                glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, image_width, image_height, 0, GL_RGBA, GL_UNSIGNED_BYTE, get_frame_image(i));
+            }
+
+            frame_start = std::chrono::steady_clock::now();
         }
 
         ~GIFData(){
             if(image_data != nullptr)
                 stbi_image_free(image_data);
+            glDeleteTextures(image_layers, my_image_texture);
+            delete my_image_texture;
         }
 
         int get_frame_delay(int frame) {
             if(frame > image_layers)
                 return -1;
-            return delays[frame]; // don't remember what the /10 was all about, probably just time unit conversion
+            return delays[frame];
+        }
+
+        //Using frame_delays and current_frame, get current Frame
+        GLuint getFrameData(){
+            return my_image_texture[current_frame];
+
+            //check for frame update
+            const auto diff = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - frame_start).count();
+            if( diff >= get_frame_delay(current_frame)){
+                //update
+                frame_start = std::chrono::steady_clock::now();
+                current_frame = (current_frame + 1) % image_layers;
+            }
         }
 
         unsigned char *get_frame_image(int frame) {
@@ -49,12 +110,21 @@ class GIFData {
             return image_data + (image_width * image_height * 4 * frame);
         }
 
+        int getDelayMillis(){
+            int acc_delay = 0;
+            for(int i = 0; i < image_layers; i++){
+                acc_delay += delays[i];
+            }
+            return acc_delay;
+        }
 
-        int image_width = 0;
-        int image_height = 0;
+
         int image_layers = 0;
         int *delays;
         unsigned char* image_data = nullptr;
+        GLuint* my_image_texture = nullptr;
+        std::chrono::_V2::steady_clock::time_point frame_start;
+        int current_frame = 0;
 
 };
 
