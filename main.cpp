@@ -20,9 +20,9 @@
 
 #include <imfilebrowser.h>
 
-#include "slideshow_window.cpp"
-#include "image_window.cpp"
-#include "common_window.cpp"
+#include "slideshow_window.hpp"
+#include "image_window.hpp"
+#include "common_window.hpp"
 
 // This example can also compile and run with Emscripten! See 'Makefile.emscripten' for details.
 #ifdef __EMSCRIPTEN__
@@ -125,10 +125,10 @@ int main(int, char**)
 
     // (optional) set browser properties
     fileDialog.SetTitle("title");
-    fileDialog.SetTypeFilters({ ".png", ".jpg" });
+    fileDialog.SetTypeFilters({ ".png", ".jpg", ".gif" });
 
     fileDialogSlideShow.SetTitle("slideshow");
-    fileDialogSlideShow.SetTypeFilters({ ".png", ".jpg" });
+    fileDialogSlideShow.SetTypeFilters({ ".png", ".jpg", ".gif" });
 
     // Setup information for img windows
     std::vector<baseWindow*> imgs;
@@ -226,7 +226,6 @@ int main(int, char**)
         if(fileDialog.HasSelected())
         {
             for (auto e : fileDialog.GetMultiSelected()){
-                std::cout << "Selected filename" << e.string() << std::endl;
                 //Create windows if they are new filenames
 
 /*                 if(std::any_of(imgs.cbegin(), imgs.cend(), [e](imageWindow i){return strcmp(e.c_str(), i.getFilePath()) == 0;})){
