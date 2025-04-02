@@ -20,10 +20,9 @@
 
 #include <imfilebrowser.h>
 
-#include "slideshow_window.cpp"
-#include "image_window.cpp"
-#include "gif_window.cpp"
-#include "common_window.cpp"
+#include "slideshow_window.hpp"
+#include "image_window.hpp"
+#include "common_window.hpp"
 
 // This example can also compile and run with Emscripten! See 'Makefile.emscripten' for details.
 #ifdef __EMSCRIPTEN__
@@ -123,17 +122,13 @@ int main(int, char**)
     // create a file browser instance
     ImGui::FileBrowser fileDialog(ImGuiFileBrowserFlags_MultipleSelection);
     ImGui::FileBrowser fileDialogSlideShow(ImGuiFileBrowserFlags_MultipleSelection);
-    ImGui::FileBrowser fileDialogGIF;
 
     // (optional) set browser properties
     fileDialog.SetTitle("title");
-    fileDialog.SetTypeFilters({ ".png", ".jpg" });
+    fileDialog.SetTypeFilters({ ".png", ".jpg", ".gif" });
 
     fileDialogSlideShow.SetTitle("slideshow");
-    fileDialogSlideShow.SetTypeFilters({ ".png", ".jpg" });
-
-    fileDialogGIF.SetTitle("GIF");
-    fileDialogGIF.SetTypeFilters({ ".gif" });
+    fileDialogSlideShow.SetTypeFilters({ ".png", ".jpg", ".gif" });
 
     // Setup information for img windows
     std::vector<baseWindow*> imgs;
@@ -223,11 +218,6 @@ int main(int, char**)
             ImGui::SameLine();
             ImGui::Text("Slideshow");
 
-            if (ImGui::Button("GIF"))                            // Buttons return true when clicked (most widgets return true when edited/activated)
-                fileDialogGIF.Open();
-            ImGui::SameLine();
-            ImGui::Text("GIF");
-
             ImGui::Text("Application average %.3f ms/frame (%.1f FPS)", 1000.0f / io.Framerate, io.Framerate);
             ImGui::End();
         }
@@ -236,7 +226,6 @@ int main(int, char**)
         if(fileDialog.HasSelected())
         {
             for (auto e : fileDialog.GetMultiSelected()){
-                std::cout << "Selected filename" << e.string() << std::endl;
                 //Create windows if they are new filenames
 
 /*                 if(std::any_of(imgs.cbegin(), imgs.cend(), [e](imageWindow i){return strcmp(e.c_str(), i.getFilePath()) == 0;})){
@@ -257,12 +246,6 @@ int main(int, char**)
             }
             imgs.push_back(new slideshowWindow(s));
             fileDialogSlideShow.ClearSelected();
-        }
-
-        fileDialogGIF.Display();
-        if(fileDialogGIF.HasSelected()){
-            imgs.push_back(new gifWindow(fileDialogGIF.GetSelected().c_str()));
-            fileDialogGIF.ClearSelected();
         }
 
         {

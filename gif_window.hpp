@@ -1,8 +1,9 @@
 
 
-#include "image_loader.cpp"
+#pragma once
+#include "image_loader.hpp"
 #include "imgui.h"
-#include "common_window.cpp"
+#include "common_window.hpp"
 #include <string>
 #include <iostream>
 #include <chrono>
