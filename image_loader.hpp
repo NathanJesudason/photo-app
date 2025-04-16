@@ -61,6 +61,7 @@ class CommonImage {
     public:
         virtual int getDelayMillis() = 0;
         virtual GLuint getImage() = 0;
+        virtual void setImage(GLuint) = 0;
         virtual ~CommonImage() = default;
         const char* file_name;
         int image_width;
@@ -80,6 +81,10 @@ class ImageData: public CommonImage {
 
         GLuint getImage(){
             return my_image_texture;
+        }
+
+        void setImage(GLuint newTexture){
+            my_image_texture = newTexture;
         }
 
         ~ImageData(){
@@ -152,6 +157,10 @@ class GIFData : public CommonImage {
             }
 
             return my_image_texture[current_frame];
+        }
+
+        void setImage(GLuint newTexture){
+            my_image_texture[current_frame] = newTexture;
         }
 
         unsigned char *get_frame_image(int frame) {
