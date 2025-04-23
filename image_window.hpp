@@ -23,6 +23,9 @@ class imageWindow : public baseWindow {
                 my_image_height = image->image_height;
                 new_image_height = my_image_height;
                 new_image_width = my_image_width;
+
+                saveDialog.SetTitle("save");
+                saveDialog.SetTypeFilters({ ".png", ".jpg" });
         }
 
         const char * getFilePath(){
@@ -40,6 +43,12 @@ class imageWindow : public baseWindow {
                 displayString += filepath;
                 ImGui::Begin(displayString.c_str(), &this->open);
                 ImGui::Text("size = %d x %d", my_image_width, my_image_height);
+                if(dirty)
+                    if(ImGui::Button("Save"))
+                    {
+                        saveDialog.Open();
+                        saving = true;
+                    }
                 if(!cropping)
                     if (ImGui::Button("Cropping"))
                         cropping = true;
@@ -94,6 +103,7 @@ class imageWindow : public baseWindow {
                         my_image_width = new_image_width;
                         my_image_height = new_image_height;
                         cropping = false;
+                        dirty = true;
                     }
                 }
 
@@ -112,6 +122,42 @@ class imageWindow : public baseWindow {
                 draw_list->AddLine(ImVec2(child_origin.x + offset_width, child_origin.y + offset_height), ImVec2(child_origin.x + offset_width, child_origin.y + new_image_height + offset_height), (ImU32)(0xC250B74B));
                 }
                 ImGui::End();
+
+                saveDialog.Display();
+
+                if(saveDialog.HasSelected())
+                {           
+                    auto filename = saveDialog.GetSelected();
+                    // Check if file exists
+                    if(std::filesystem::exists(filename)){
+                        ImGui::OpenPopup("Delete?");
+                    }
+                    else
+                    {
+                        saveDialog.Close();
+                        // TODO actually save the file
+
+                        dirty = false;
+                    }
+
+                    saveDialog.ClearSelected();
+                }
+
+                if (ImGui::BeginPopupModal("Delete?", NULL, ImGuiWindowFlags_AlwaysAutoResize))
+                {
+                    ImGui::Text("Overwrite file?");
+                    ImGui::Separator();
+
+                    if (ImGui::Button("OK", ImVec2(120, 0))) { 
+                        ImGui::CloseCurrentPopup(); 
+                        // TODO actually save the file
+                        saveDialog.Close();
+                        }
+                    ImGui::SetItemDefaultFocus();
+                    ImGui::SameLine();
+                    if (ImGui::Button("Cancel", ImVec2(120, 0))) { saveDialog.Open(); ImGui::CloseCurrentPopup(); }
+                    ImGui::EndPopup();
+                }
             }
         }
 
@@ -171,4 +217,8 @@ class imageWindow : public baseWindow {
         int offset_height = 0;
         std::string filepath;
         bool cropping = false;
+        bool dirty = false;
+        bool saving = false;
+
+        ImGui::FileBrowser saveDialog = ImGui::FileBrowser(ImGuiFileBrowserFlags_EnterNewFilename);
 };
