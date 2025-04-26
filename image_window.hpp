@@ -16,16 +16,22 @@ class imageWindow : public baseWindow {
             //using filepath, load.
                 auto str = filepath.find_last_of(".");
                 if(filepath.substr(str+1) == "gif")
+                {
                     image = std::make_unique<GIFData>(filepath.c_str());
+                    isGIF = true;
+                }
                 else
+                {
                     image = std::make_unique<ImageData>(filepath.c_str());
+                    isGIF = false;
+                }
                 my_image_width = image->image_width;
                 my_image_height = image->image_height;
                 new_image_height = my_image_height;
                 new_image_width = my_image_width;
 
                 saveDialog.SetTitle("save");
-                saveDialog.SetTypeFilters({ ".png", ".jpg" });
+                saveDialog.SetTypeFilters({".bmp"});
         }
 
         const char * getFilePath(){
@@ -43,7 +49,8 @@ class imageWindow : public baseWindow {
                 displayString += filepath;
                 ImGui::Begin(displayString.c_str(), &this->open);
                 ImGui::Text("size = %d x %d", my_image_width, my_image_height);
-                if(dirty)
+                // TODO add ability to save GIF
+                if(dirty && !isGIF)
                     if(ImGui::Button("Save"))
                     {
                         saveDialog.Open();
@@ -85,7 +92,7 @@ class imageWindow : public baseWindow {
                     ImGui::SameLine();
                     if(ImGui::Button("Finish"))
                     {
-                        //Check type
+                        //Check type (TODO see if this doesn't need to be checked here and use isGIF instead)
                         GIFData* gd = dynamic_cast<GIFData*>(image.get());
                         if(gd == nullptr)
                         {
@@ -134,34 +141,36 @@ class imageWindow : public baseWindow {
                     }
                     else
                     {
-                        saveDialog.Close();
-                        // TODO actually save the file
-
-                        dirty = false;
+                        saveImageToFile(filename.c_str());
                     }
+                    if (ImGui::BeginPopupModal("Delete?", NULL, ImGuiWindowFlags_AlwaysAutoResize))
+                    {
+                        ImGui::Text("Overwrite file?");
+                        ImGui::Separator();
 
-                    saveDialog.ClearSelected();
+                        if (ImGui::Button("OK", ImVec2(120, 0))) { 
+                            ImGui::CloseCurrentPopup(); 
+                            saveImageToFile(filename.c_str());
+                            }
+                        ImGui::SetItemDefaultFocus();
+                        ImGui::SameLine();
+                        if (ImGui::Button("Cancel", ImVec2(120, 0))) { saveDialog.Open(); ImGui::CloseCurrentPopup(); }
+                        ImGui::EndPopup();
+                    }
                 }
 
-                if (ImGui::BeginPopupModal("Delete?", NULL, ImGuiWindowFlags_AlwaysAutoResize))
-                {
-                    ImGui::Text("Overwrite file?");
-                    ImGui::Separator();
-
-                    if (ImGui::Button("OK", ImVec2(120, 0))) { 
-                        ImGui::CloseCurrentPopup(); 
-                        // TODO actually save the file
-                        saveDialog.Close();
-                        }
-                    ImGui::SetItemDefaultFocus();
-                    ImGui::SameLine();
-                    if (ImGui::Button("Cancel", ImVec2(120, 0))) { saveDialog.Open(); ImGui::CloseCurrentPopup(); }
-                    ImGui::EndPopup();
-                }
             }
         }
 
     private:
+        void saveImageToFile(const char* fs){
+            saveImageTextureToFile(fs, image->getImage(), my_image_width, my_image_height);
+            filepath = fs;
+            saveDialog.ClearSelected();
+            saveDialog.Close();
+            dirty = false;
+        }
+
         GLuint cropImageTexture(GLuint oldTexture){            
             unsigned char* imgPtr = new unsigned char[my_image_height * my_image_width * 4];
             glBindTexture(GL_TEXTURE_2D, oldTexture);
@@ -219,6 +228,7 @@ class imageWindow : public baseWindow {
         bool cropping = false;
         bool dirty = false;
         bool saving = false;
+        bool isGIF = false;
 
         ImGui::FileBrowser saveDialog = ImGui::FileBrowser(ImGuiFileBrowserFlags_EnterNewFilename);
 };

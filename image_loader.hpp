@@ -1,7 +1,9 @@
 #define _CRT_SECURE_NO_WARNINGS
 #ifndef STB_IMAGE_IMPLEMENTATION
 #define STB_IMAGE_IMPLEMENTATION
+#define STB_IMAGE_WRITE_IMPLEMENTATION
 #include "stb_image.h"
+#include "stb_image_write.h"
 #include <iostream>
 #include <SDL.h>
 #include <SDL_opengl.h>
@@ -55,6 +57,26 @@ bool LoadTextureFromFile(const char* file_name, GLuint* out_texture, int* out_wi
     bool ret = LoadTextureFromMemory(file_data, file_size, out_texture, out_width, out_height);
     IM_FREE(file_data);
     return ret;
+}
+
+bool saveImageTextureToFile(const char* file_name, GLuint texture, int width, int height)
+{
+    // I believe we always have 4 channels for RGBA?
+    unsigned char* imgPtr = new unsigned char[height * width * 4];
+    glBindTexture(GL_TEXTURE_2D, texture);
+    glGetTexImage(GL_TEXTURE_2D, 0, GL_RGBA, GL_UNSIGNED_BYTE, imgPtr);
+    auto status = stbi_write_bmp(file_name, width, height, 4, imgPtr);
+    delete[] imgPtr;
+
+    if(status == 0)
+        std::cout << "Saving failed!" << std::endl;
+
+    return status;
+}
+
+// TODO doesn't look like stb provides this by default, so will need to research
+bool saveGIFTextureToFile(const char* file_name, GLuint* texture, int* delays, int num_layers, int width, int height){
+    return 0;
 }
 
 class CommonImage {

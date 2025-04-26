@@ -125,10 +125,10 @@ int main(int, char**)
 
     // (optional) set browser properties
     fileDialog.SetTitle("title");
-    fileDialog.SetTypeFilters({ ".png", ".jpg", ".gif" });
+    fileDialog.SetTypeFilters({ ".png", ".jpg", ".gif", ".bmp" });
 
     fileDialogSlideShow.SetTitle("slideshow");
-    fileDialogSlideShow.SetTypeFilters({ ".png", ".jpg", ".gif" });
+    fileDialogSlideShow.SetTypeFilters({ ".png", ".jpg", ".gif", ".bmp" });
 
     // Setup information for img windows
     std::vector<baseWindow*> imgs;
