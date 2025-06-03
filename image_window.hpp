@@ -14,24 +14,24 @@ class imageWindow : public baseWindow {
         bool open;
         imageWindow(const char * fp): open(true), filepath(fp) {
             //using filepath, load.
-                auto str = filepath.find_last_of(".");
-                if(filepath.substr(str+1) == "gif")
-                {
-                    image = std::make_unique<GIFData>(filepath.c_str());
-                    isGIF = true;
-                }
-                else
-                {
-                    image = std::make_unique<ImageData>(filepath.c_str());
-                    isGIF = false;
-                }
-                my_image_width = image->image_width;
-                my_image_height = image->image_height;
-                new_image_height = my_image_height;
-                new_image_width = my_image_width;
-
-                saveDialog.SetTitle("save");
+            auto str = filepath.find_last_of(".");
+            saveDialog.SetTitle("save");
+            if(filepath.substr(str+1) == "gif")
+            {
+                image = std::make_unique<GIFData>(filepath.c_str());
+                saveDialog.SetTypeFilters({".gif"});
+                isGIF = true;
+            }
+            else
+            {
+                image = std::make_unique<ImageData>(filepath.c_str());
                 saveDialog.SetTypeFilters({".bmp"});
+                isGIF = false;
+            }
+            my_image_width = image->image_width;
+            my_image_height = image->image_height;
+            new_image_height = my_image_height;
+            new_image_width = my_image_width;
         }
 
         const char * getFilePath(){
@@ -49,13 +49,11 @@ class imageWindow : public baseWindow {
                 displayString += filepath;
                 ImGui::Begin(displayString.c_str(), &this->open);
                 ImGui::Text("size = %d x %d", my_image_width, my_image_height);
-                // TODO add ability to save GIF
-                if(dirty && !isGIF)
-                    if(ImGui::Button("Save"))
-                    {
-                        saveDialog.Open();
-                        saving = true;
-                    }
+                if(ImGui::Button("Save"))
+                {
+                    saveDialog.Open();
+                    saving = true;
+                }
                 if(!cropping)
                     if (ImGui::Button("Cropping"))
                         cropping = true;
@@ -164,7 +162,12 @@ class imageWindow : public baseWindow {
 
     private:
         void saveImageToFile(const char* fs){
-            saveImageTextureToFile(fs, image->getImage(), my_image_width, my_image_height);
+            if(isGIF){
+                GIFData* gd = dynamic_cast<GIFData*>(image.get());
+                saveGIFTextureToFile(fs, gd->my_image_texture, gd->delays, gd->image_layers, my_image_width, my_image_height);
+            } else {
+                saveImageTextureToFile(fs, image->getImage(), my_image_width, my_image_height);
+            }
             filepath = fs;
             saveDialog.ClearSelected();
             saveDialog.Close();

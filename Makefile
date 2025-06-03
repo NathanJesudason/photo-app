@@ -17,6 +17,7 @@
 EXE = photo_app
 IMGUI_DIR = lib/imgui
 STB_DIR = lib/stb
+GIF_H_DIR = lib/gif-h
 SOURCES = main.cpp
 SOURCES += $(IMGUI_DIR)/imgui.cpp $(IMGUI_DIR)/imgui_demo.cpp $(IMGUI_DIR)/imgui_draw.cpp $(IMGUI_DIR)/imgui_tables.cpp $(IMGUI_DIR)/imgui_widgets.cpp
 SOURCES += $(IMGUI_DIR)/backends/imgui_impl_sdl2.cpp $(IMGUI_DIR)/backends/imgui_impl_opengl3.cpp
@@ -24,7 +25,7 @@ OBJS = $(addsuffix .o, $(basename $(notdir $(SOURCES))))
 UNAME_S := $(shell uname -s)
 LINUX_GL_LIBS = -lGL
 
-CXXFLAGS = -std=c++17 -I$(IMGUI_DIR) -I$(IMGUI_DIR)/backends -I${STB_DIR} -Ilib/imgui-filebrowser
+CXXFLAGS = -std=c++17 -I$(IMGUI_DIR) -I$(IMGUI_DIR)/backends -I${STB_DIR} -Ilib/imgui-filebrowser -I${GIF_H_DIR}
 CXXFLAGS += -g -Wall -Wformat
 LIBS =
 

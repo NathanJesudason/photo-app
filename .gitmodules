@@ -7,3 +7,6 @@
 [submodule "lib/imgui-filebrowser"]
 	path = lib/imgui-filebrowser
 	url = git@github.com:AirGuanZ/imgui-filebrowser.git
+[submodule "lib/gif-h"]
+	path = lib/gif-h
+	url = git@github.com:charlietangora/gif-h.git

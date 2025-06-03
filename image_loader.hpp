@@ -9,6 +9,7 @@
 #include <SDL_opengl.h>
 #include "imgui.h"
 #include <chrono>
+#include "gif.h"
 
 // Simple helper function to load an image into a OpenGL texture with common settings
 bool LoadTextureFromMemory(const void* data, size_t data_size, GLuint* out_texture, int* out_width, int* out_height)
@@ -74,9 +75,22 @@ bool saveImageTextureToFile(const char* file_name, GLuint texture, int width, in
     return status;
 }
 
-// TODO doesn't look like stb provides this by default, so will need to research
 bool saveGIFTextureToFile(const char* file_name, GLuint* texture, int* delays, int num_layers, int width, int height){
-    return 0;
+    bool status = true;
+    GifWriter g;
+    GifBegin(&g, file_name, width, height, delays[num_layers-1] / 10);
+    unsigned char* imgPtr = new unsigned char[height * width * 4];
+    for(int i = 0; i < num_layers; i++){
+        glBindTexture(GL_TEXTURE_2D, texture[i]);
+        glGetTexImage(GL_TEXTURE_2D, 0, GL_RGBA, GL_UNSIGNED_BYTE, imgPtr);
+        //delays are in millis, but this lib uses hundredths of a second so divide by 10 
+        status &= GifWriteFrame(&g, imgPtr, width, height, delays[i] / 10);   
+    }
+	GifEnd(&g);
+    delete[] imgPtr;
+    if(!status)
+        std::cout << "Saving failed!" << std::endl;
+    return status;
 }
 
 class CommonImage {
