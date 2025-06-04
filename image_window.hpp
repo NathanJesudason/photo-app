@@ -110,6 +110,17 @@ class imageWindow : public baseWindow {
                         cropping = false;
                         dirty = true;
                     }
+
+                    // Sliders for Lines and such
+                    // TODO change sliders to all be reference to an offset of an edge, and then sanity check
+                    // those offsets (min = 0, max = other edge for the sliders, and check min <= max with outside logic)
+                    ImGui::InvisibleButton("##padded-text", ImVec2(ImGui::GetFontSize(), ImGui::GetFontSize()));
+                    ImGui::SameLine();
+                    ImGui::SetNextItemWidth(my_image_width);
+                    ImGui::SliderInt("TOP", &offset_width, 0, my_image_width - 1);
+                    ImGui::VSliderInt("##", ImVec2(ImGui::GetFontSize(), my_image_height), &offset_height, my_image_height - 1, 0, "%d", ImGuiSliderFlags_AlwaysClamp);
+                    ImGui::SameLine();
+                    
                 }
 
                 ImVec2 child_origin = ImGui::GetCursorScreenPos();
@@ -117,6 +128,12 @@ class imageWindow : public baseWindow {
                 ImGui::Image((ImTextureID)(intptr_t)image->getImage(), ImVec2(my_image_width, my_image_height));
                 if(cropping)
                 {
+                ImGui::SameLine();
+                ImGui::VSliderInt("##xx", ImVec2(ImGui::GetFontSize(), my_image_height), &new_image_height, my_image_height - 1 - offset_height, 0, "%d", ImGuiSliderFlags_AlwaysClamp);
+                ImGui::InvisibleButton("##padded-text2", ImVec2(ImGui::GetFontSize(), ImGui::GetFontSize()));
+                ImGui::SameLine();
+                ImGui::SetNextItemWidth(my_image_width);
+                ImGui::SliderInt("BOTTOM", &new_image_width, 0, my_image_width - 1);
                 ImDrawList* draw_list = ImGui::GetWindowDrawList();
 
                 draw_list->AddRect(ImVec2(child_origin.x, child_origin.y), ImVec2(child_origin.x + my_image_width, child_origin.y + my_image_height), IM_COL32(255, 255, 255, 255));
