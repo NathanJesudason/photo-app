@@ -1,12 +1,15 @@
 #define _CRT_SECURE_NO_WARNINGS
 #ifndef STB_IMAGE_IMPLEMENTATION
 #define STB_IMAGE_IMPLEMENTATION
+#define STB_IMAGE_WRITE_IMPLEMENTATION
 #include "stb_image.h"
+#include "stb_image_write.h"
 #include <iostream>
 #include <SDL.h>
 #include <SDL_opengl.h>
 #include "imgui.h"
 #include <chrono>
+#include "gif.h"
 
 // Simple helper function to load an image into a OpenGL texture with common settings
 bool LoadTextureFromMemory(const void* data, size_t data_size, GLuint* out_texture, int* out_width, int* out_height)
@@ -57,10 +60,44 @@ bool LoadTextureFromFile(const char* file_name, GLuint* out_texture, int* out_wi
     return ret;
 }
 
+bool saveImageTextureToFile(const char* file_name, GLuint texture, int width, int height)
+{
+    // I believe we always have 4 channels for RGBA?
+    unsigned char* imgPtr = new unsigned char[height * width * 4];
+    glBindTexture(GL_TEXTURE_2D, texture);
+    glGetTexImage(GL_TEXTURE_2D, 0, GL_RGBA, GL_UNSIGNED_BYTE, imgPtr);
+    auto status = stbi_write_bmp(file_name, width, height, 4, imgPtr);
+    delete[] imgPtr;
+
+    if(status == 0)
+        std::cout << "Saving failed!" << std::endl;
+
+    return status;
+}
+
+bool saveGIFTextureToFile(const char* file_name, GLuint* texture, int* delays, int num_layers, int width, int height){
+    bool status = true;
+    GifWriter g;
+    GifBegin(&g, file_name, width, height, delays[num_layers-1] / 10);
+    unsigned char* imgPtr = new unsigned char[height * width * 4];
+    for(int i = 0; i < num_layers; i++){
+        glBindTexture(GL_TEXTURE_2D, texture[i]);
+        glGetTexImage(GL_TEXTURE_2D, 0, GL_RGBA, GL_UNSIGNED_BYTE, imgPtr);
+        //delays are in millis, but this lib uses hundredths of a second so divide by 10 
+        status &= GifWriteFrame(&g, imgPtr, width, height, delays[i] / 10);   
+    }
+	GifEnd(&g);
+    delete[] imgPtr;
+    if(!status)
+        std::cout << "Saving failed!" << std::endl;
+    return status;
+}
+
 class CommonImage {
     public:
         virtual int getDelayMillis() = 0;
         virtual GLuint getImage() = 0;
+        virtual void setImage(GLuint) = 0;
         virtual ~CommonImage() = default;
         const char* file_name;
         int image_width;
@@ -80,6 +117,10 @@ class ImageData: public CommonImage {
 
         GLuint getImage(){
             return my_image_texture;
+        }
+
+        void setImage(GLuint newTexture){
+            my_image_texture = newTexture;
         }
 
         ~ImageData(){
@@ -152,6 +193,10 @@ class GIFData : public CommonImage {
             }
 
             return my_image_texture[current_frame];
+        }
+
+        void setImage(GLuint newTexture){
+            my_image_texture[current_frame] = newTexture;
         }
 
         unsigned char *get_frame_image(int frame) {
