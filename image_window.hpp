@@ -62,31 +62,6 @@ class imageWindow : public baseWindow {
                         cropping = false;
                 if(cropping)
                 {
-                    ImGui::PushItemWidth(100);
-                    ImGui::SameLine();
-                    if(offset_width < 0)
-                        offset_width = 0;
-                    if(offset_width > my_image_width - 1)
-                        offset_width = my_image_width - 1;
-                    ImGui::InputInt("offset_width", &offset_width);
-                    ImGui::SameLine();
-                    if(offset_height < 0)
-                        offset_height = 0;
-                    if(offset_height > my_image_height - 1)
-                        offset_height = my_image_height - 1;
-                    ImGui::InputInt("offset_height", &offset_height);
-                    if(new_image_width < 0)
-                        new_image_width = 0;
-                    if(new_image_width + offset_width > my_image_width)
-                        new_image_width = my_image_width - offset_width;
-                    ImGui::InputInt("width", &new_image_width);
-                    ImGui::SameLine();
-                    if(new_image_height < 0)
-                        new_image_height = 0;
-                    if(new_image_height + offset_height > my_image_height)
-                        new_image_height = my_image_height - offset_height;
-                    ImGui::InputInt("height", &new_image_height);
-                    ImGui::PopItemWidth();
                     ImGui::SameLine();
                     if(ImGui::Button("Finish"))
                     {
@@ -112,13 +87,11 @@ class imageWindow : public baseWindow {
                     }
 
                     // Sliders for Lines and such
-                    // TODO change sliders to all be reference to an offset of an edge, and then sanity check
-                    // those offsets (min = 0, max = other edge for the sliders, and check min <= max with outside logic)
                     ImGui::InvisibleButton("##padded-text", ImVec2(ImGui::GetFontSize(), ImGui::GetFontSize()));
                     ImGui::SameLine();
                     ImGui::SetNextItemWidth(my_image_width);
-                    ImGui::SliderInt("TOP", &offset_width, 0, my_image_width - 1);
-                    ImGui::VSliderInt("##", ImVec2(ImGui::GetFontSize(), my_image_height), &offset_height, my_image_height - 1, 0, "%d", ImGuiSliderFlags_AlwaysClamp);
+                    ImGui::SliderInt("##TOP", &input_dist_left, 0, my_image_width - 1);
+                    ImGui::VSliderInt("##", ImVec2(ImGui::GetFontSize(), my_image_height), &input_dist_top, my_image_height - 1, 0, "%d", ImGuiSliderFlags_AlwaysClamp | ImGuiSliderFlags_NoInput);
                     ImGui::SameLine();
                     
                 }
@@ -129,19 +102,53 @@ class imageWindow : public baseWindow {
                 if(cropping)
                 {
                 ImGui::SameLine();
-                ImGui::VSliderInt("##xx", ImVec2(ImGui::GetFontSize(), my_image_height), &new_image_height, my_image_height - 1 - offset_height, 0, "%d", ImGuiSliderFlags_AlwaysClamp);
+                ImGui::VSliderInt("##xx", ImVec2(ImGui::GetFontSize(), my_image_height), &input_dist_bot, 0, my_image_height - 1, "%d", ImGuiSliderFlags_AlwaysClamp | ImGuiSliderFlags_NoInput);
                 ImGui::InvisibleButton("##padded-text2", ImVec2(ImGui::GetFontSize(), ImGui::GetFontSize()));
                 ImGui::SameLine();
                 ImGui::SetNextItemWidth(my_image_width);
-                ImGui::SliderInt("BOTTOM", &new_image_width, 0, my_image_width - 1);
+                ImGui::SliderInt("##BOTTOM", &input_dist_right, my_image_width - 1, 0);
                 ImDrawList* draw_list = ImGui::GetWindowDrawList();
+
+                // Update values if valid
+                if(my_image_width - input_dist_left - input_dist_right > 0){
+                    dist_left = input_dist_left;
+                    dist_right = input_dist_right;
+                } else {
+                    if(dist_left != input_dist_left){
+                        dist_left = my_image_width - dist_right - 1;
+                        input_dist_left = dist_left;
+                    }
+                    if(dist_right != input_dist_right){
+                        dist_right = my_image_width - dist_left - 1;
+                        input_dist_right = dist_right;
+                    }
+                }
+
+                if(my_image_height - input_dist_bot - input_dist_top > 0){
+                    dist_bot = input_dist_bot;
+                    dist_top = input_dist_top;
+                } else {
+                    if(dist_bot != input_dist_bot){
+                        dist_bot = my_image_height - dist_top - 1;
+                        input_dist_bot = dist_bot;
+                    }
+                    if(dist_top != input_dist_top){
+                        dist_top = my_image_height - dist_bot - 1;
+                        input_dist_top = dist_top;
+                    }
+                }
+
 
                 draw_list->AddRect(ImVec2(child_origin.x, child_origin.y), ImVec2(child_origin.x + my_image_width, child_origin.y + my_image_height), IM_COL32(255, 255, 255, 255));
 
-                draw_list->AddLine(ImVec2(child_origin.x + new_image_width + offset_width, child_origin.y + offset_height), ImVec2(child_origin.x + new_image_width + offset_width, child_origin.y + new_image_height + offset_height), (ImU32)(0xC250B74B));
-                draw_list->AddLine(ImVec2(child_origin.x + offset_width, child_origin.y + new_image_height + offset_height), ImVec2(child_origin.x + new_image_width + offset_width, child_origin.y + new_image_height + offset_height), (ImU32)(0xC250B74B));
-                draw_list->AddLine(ImVec2(child_origin.x + offset_width, child_origin.y + offset_height), ImVec2(child_origin.x + new_image_width + offset_width, child_origin.y + offset_height), (ImU32)(0xC250B74B));
-                draw_list->AddLine(ImVec2(child_origin.x + offset_width, child_origin.y + offset_height), ImVec2(child_origin.x + offset_width, child_origin.y + new_image_height + offset_height), (ImU32)(0xC250B74B));
+                // Dist from right
+                draw_list->AddLine(ImVec2(child_origin.x + my_image_width - dist_right, child_origin.y + dist_top), ImVec2(child_origin.x + my_image_width - dist_right, child_origin.y + my_image_height - dist_bot), (ImU32)(0xC250B74B), 2.0F);
+                // Dist from bottom
+                draw_list->AddLine(ImVec2(child_origin.x + dist_left, child_origin.y + my_image_height - dist_bot), ImVec2(child_origin.x + my_image_width - dist_right, child_origin.y + my_image_height - dist_bot), (ImU32)(0xC250B74B), 2.0F);
+                // Dist from top
+                draw_list->AddLine(ImVec2(child_origin.x + dist_left, child_origin.y + dist_top), ImVec2(child_origin.x + my_image_width - dist_right, child_origin.y + dist_top), (ImU32)(0xC250B74B), 2.0F);
+                // Dist from left
+                draw_list->AddLine(ImVec2(child_origin.x + dist_left, child_origin.y + dist_top), ImVec2(child_origin.x + dist_left, child_origin.y + my_image_height - dist_bot), (ImU32)(0xC250B74B), 2.0F);
                 }
                 ImGui::End();
 
@@ -197,13 +204,15 @@ class imageWindow : public baseWindow {
             glGetTexImage(GL_TEXTURE_2D, 0, GL_RGBA, GL_UNSIGNED_BYTE, imgPtr);
 
             // Allocate memory for the cropped image
+            new_image_width = my_image_width - dist_left - dist_right;
+            new_image_height = my_image_height - dist_bot - dist_top;
             unsigned char* croppedImgPtr = new unsigned char[new_image_width * new_image_height * 4];
 
             // Copy the relevant pixels from the original image to the cropped image buffer
             for (int y = 0; y < new_image_height; ++y) {
                 for (int x = 0; x < new_image_width; ++x) {
                     // Calculate the index in the original image
-                    int originalIndex = ((offset_height + y) * my_image_width + (offset_width + x)) * 4;
+                    int originalIndex = ((dist_top + y) * my_image_width + (dist_left + x)) * 4;
 
                     // Calculate the index in the cropped image
                     int croppedIndex = (y * new_image_width + x) * 4;
@@ -242,13 +251,21 @@ class imageWindow : public baseWindow {
         int new_image_height = 0;
         int my_image_width = 0;
         int my_image_height = 0;
-        int offset_width = 0;
-        int offset_height = 0;
         std::string filepath;
         bool cropping = false;
         bool dirty = false;
         bool saving = false;
         bool isGIF = false;
+
+        int dist_left = 0;
+        int dist_right = 0;
+        int dist_top = 0;
+        int dist_bot = 0;
+
+        int input_dist_left = 0;
+        int input_dist_right = 0;
+        int input_dist_top = 0;
+        int input_dist_bot = 0;
 
         ImGui::FileBrowser saveDialog = ImGui::FileBrowser(ImGuiFileBrowserFlags_EnterNewFilename);
 };
