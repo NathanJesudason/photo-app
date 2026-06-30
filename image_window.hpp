@@ -13,10 +13,11 @@ class imageWindow : public baseWindow {
 
     public:
         bool open;
+        bool pendingClose;
         bool lineDrawing;
         bool firstInput;
         coords p1, p2;
-        imageWindow(const char * fp): open(true), lineDrawing(false), firstInput(false), filepath(fp) {
+        imageWindow(const char * fp): open(true), pendingClose(false), lineDrawing(false), firstInput(false), filepath(fp) {
             //using filepath, load.
             auto str = filepath.find_last_of(".");
             saveDialog.SetTitle("save");
@@ -47,11 +48,41 @@ class imageWindow : public baseWindow {
         }
 
         void update() override{
+            std::string displayString = "img: ";
+            displayString += filepath;
+            if (dirty)
+                displayString += "*";
+            bool beginWindow = ImGui::Begin(displayString.c_str(), &this->open);
+            // check if changes have been made and user tries to close
+            if (!open && !pendingClose && dirty){
+                open = true;
+                pendingClose = true;
+            }
+
+            if (pendingClose)
+            {    
+                ImGui::OpenPopup("ConfirmClose");
+                if (ImGui::BeginPopupModal("ConfirmClose", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+                {
+                    ImGui::TextUnformatted("Are you sure you want to close?");
+                    if (ImGui::Button("Cancel")) {
+                        ImGui::CloseCurrentPopup();
+                        // keep open = true (already)
+                        pendingClose = false;    
+                    }
+                    ImGui::SameLine();
+                    if (ImGui::Button("Close")) {
+                        open = false; // this will close the ImGui window 
+                        ImGui::CloseCurrentPopup();
+                        pendingClose = false;    
+                    }
+                ImGui::EndPopup();
+                }
+            }
+
+
             //update display
-            if(open){
-                std::string displayString = "img: ";
-                displayString += filepath;
-                ImGui::Begin(displayString.c_str(), &this->open);
+            if(beginWindow){
                 ImGui::Text("size = %d x %d", my_image_width, my_image_height);
                 if(ImGui::Button("Save"))
                 {
