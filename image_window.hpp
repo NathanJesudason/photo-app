@@ -6,13 +6,17 @@
 #include <SDL.h>
 #include <SDL_opengl.h>
 #include <iostream>
+#include "lines.cpp"
 
 
 class imageWindow : public baseWindow {
 
     public:
         bool open;
-        imageWindow(const char * fp): open(true), filepath(fp) {
+        bool lineDrawing;
+        bool firstInput;
+        coords p1, p2;
+        imageWindow(const char * fp): open(true), lineDrawing(false), firstInput(false), filepath(fp) {
             //using filepath, load.
             auto str = filepath.find_last_of(".");
             saveDialog.SetTitle("save");
@@ -60,6 +64,15 @@ class imageWindow : public baseWindow {
                 if(cropping)
                     if (ImGui::Button("Cancel"))
                         cropping = false;
+                ImGui::SameLine();
+                if(!lineDrawing){
+                    if (ImGui::Button("Draw!"))
+                        lineDrawing = true;
+                }
+                else if(lineDrawing){
+                    if (ImGui::Button("Stop!"))
+                        lineDrawing = false;
+                }
                 if(cropping)
                 {
                     ImGui::SameLine();
@@ -97,6 +110,26 @@ class imageWindow : public baseWindow {
                 }
 
                 ImVec2 child_origin = ImGui::GetCursorScreenPos();
+                ImGuiIO& io = ImGui::GetIO();
+
+                if(lineDrawing && ImGui::IsMouseReleased(0)){
+                    if(ImGui::IsMousePosValid() ){
+                        bool inImageRegion = io.MousePos.x - child_origin.x < my_image_width && io.MousePos.y - child_origin.y < my_image_height && io.MousePos.x - child_origin.x > 0 && io.MousePos.y - child_origin.y > 0;
+                        if(inImageRegion && !firstInput)
+                        {
+                            firstInput = true;
+                            p1 = {(int)(io.MousePos.x - child_origin.x), (int)(io.MousePos.y - child_origin.y) };
+                        }
+                        else if (inImageRegion)
+                        {
+                            p2 = {(int)(io.MousePos.x - child_origin.x), (int)(io.MousePos.y - child_origin.y) };
+                            lineDrawing = false;
+                            firstInput = false;
+                            GLuint oldTex = image->getImage();
+                            image->setImage(do_DDA(oldTex, my_image_height, my_image_width, p1, p2));
+                        }
+                    }
+                }
 
                 ImGui::Image((ImTextureID)(intptr_t)image->getImage(), ImVec2(my_image_width, my_image_height));
                 if(cropping)
