@@ -35,16 +35,8 @@ GLuint do_DDA(GLuint texture, int height, int width, coords p1, coords p2){
     glBindTexture(GL_TEXTURE_2D, texture);
     glGetTexImage(GL_TEXTURE_2D, 0, GL_RGBA, GL_UNSIGNED_BYTE, imgPtr);
 
-    std::cout << "width and height: " << width << ", " << height << "\n";
-    std::cout << "starting coord: " << p1.x << ", " << p1.y << "\n";
-    std::cout << "ending coord: " << p2.x - 1 << ", " << p2.y - 1 << "\n";
-    std::cout << "mag vector: " << stepX << ", " << stepY << "\n";
-
-
-
     // Copy the relevant pixels from the original image to the cropped image buffer
     for (coordsD lineIdx = {(double)p1.x, (double)p1.y}; lineIdx.y < p2.y; lineIdx.x += stepX, lineIdx.y += stepY) {
-        std::cout << "coords: " << lineIdx.x << "start: " << p1.x << "\n";
         // Take coordinate and calculate location in image data
         int originalIndex = ((((int)lineIdx.y) * width) + ((int)lineIdx.x)) * 4;
 
@@ -54,8 +46,6 @@ GLuint do_DDA(GLuint texture, int height, int width, coords p1, coords p2){
         ((unsigned char*)imgPtr)[originalIndex + 2] = 255;
         ((unsigned char*)imgPtr)[originalIndex + 3] = ((unsigned char*)imgPtr)[originalIndex + 3];
     }
-
-    std::cout << "End\n";
 
     glBindTexture(GL_TEXTURE_2D, 0);
 

@@ -64,12 +64,15 @@ class imageWindow : public baseWindow {
                 if(cropping)
                     if (ImGui::Button("Cancel"))
                         cropping = false;
-                if(!lineDrawing)
+                ImGui::SameLine();
+                if(!lineDrawing){
                     if (ImGui::Button("Draw!"))
                         lineDrawing = true;
-                if(lineDrawing)
+                }
+                else if(lineDrawing){
                     if (ImGui::Button("Stop!"))
                         lineDrawing = false;
+                }
                 if(cropping)
                 {
                     ImGui::SameLine();
@@ -109,10 +112,8 @@ class imageWindow : public baseWindow {
                 ImVec2 child_origin = ImGui::GetCursorScreenPos();
                 ImGuiIO& io = ImGui::GetIO();
 
-                // One time
                 if(lineDrawing && ImGui::IsMouseReleased(0)){
                     if(ImGui::IsMousePosValid() ){
-                        std::cout << io.MousePos.x - child_origin.x << std::endl;
                         bool inImageRegion = io.MousePos.x - child_origin.x < my_image_width && io.MousePos.y - child_origin.y < my_image_height && io.MousePos.x - child_origin.x > 0 && io.MousePos.y - child_origin.y > 0;
                         if(inImageRegion && !firstInput)
                         {
